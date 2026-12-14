@@ -196,7 +196,7 @@
   /* Too many for one line of text: icon above the name */
   .shell-side nav.many {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
   .shell-side nav.many a {
     position: relative;

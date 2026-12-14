@@ -7,7 +7,9 @@ import { ChangePassword } from './screens/ChangePassword';
 import { CompleteProfile } from './screens/CompleteProfile';
 import { Admins } from './screens/admin/Admins';
 import { AdminLayout } from './screens/admin/AdminLayout';
+import { Customers } from './screens/admin/Customers';
 import { Payments } from './screens/admin/Payments';
+import { Reports } from './screens/admin/Reports';
 import { Riders } from './screens/admin/Riders';
 import { Trips as AdminTrips } from './screens/admin/Trips';
 import { Settings } from './screens/admin/Settings';
@@ -91,7 +93,9 @@ function Screens() {
           <Route path="trips" element={<AdminTrips />} />
           <Route path="trips/:id" element={<TripDetail />} />
           <Route path="riders" element={<Riders />} />
+          <Route path="customers" element={<Customers />} />
           <Route path="payments" element={<Payments />} />
+          <Route path="reports" element={<Reports />} />
           <Route path="admins" element={<Admins />} />
           <Route path="settings" element={<Settings />} />
         </Route>

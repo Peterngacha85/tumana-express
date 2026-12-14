@@ -1,10 +1,10 @@
 import { DateTime } from 'luxon';
-import type { Types } from 'mongoose';
+import mongoose, { type Types } from 'mongoose';
 import { Router } from 'express';
 import { z } from 'zod';
 import { ACTIVE_TRIP, ORDER_STATUSES, USER_STATUSES, VEHICLE_TYPES, type Role } from '../constants';
 import { env } from '../config/env';
-import { conflict, isDuplicateKey, notFound } from '../lib/errors';
+import { conflict, HttpError, isDuplicateKey, notFound } from '../lib/errors';
 import { escapeRegex, name, objectId, pagination, parse, password, phone } from '../lib/validation';
 import { requireRole } from '../middleware/auth';
 import { AuditLog, LocationPoint, Order, Rating, Settings, User, type IOrder, type IUser } from '../models';
@@ -358,7 +358,13 @@ export function adminRoutes(): Router {
   // --- Customers ------------------------------------------------------------
 
   router.get('/customers', async (req, res) => {
-    res.json(await listUsers('customer', req.query));
+    const { users, ...rest } = await listUsers('customer', req.query);
+    const counts = await Order.aggregate<{ _id: Types.ObjectId; count: number }>([
+      { $match: { customer: { $in: users.map((u) => new mongoose.Types.ObjectId(u.id)) } } },
+      { $group: { _id: '$customer', count: { $sum: 1 } } },
+    ]);
+    const orders = new Map(counts.map((c) => [String(c._id), c.count]));
+    res.json({ users: users.map((u) => ({ ...u, orderCount: orders.get(u.id) ?? 0 })), ...rest });
   });
 
   for (const [action, from, to] of [
@@ -406,6 +412,8 @@ export function adminRoutes(): Router {
     const today = DateTime.now().setZone(env.TIMEZONE);
     const to = q.to ?? today.toISODate()!;
     const from = q.from ?? zoned(to).minus({ days: 29 }).toISODate()!;
+    if (from > to) throw new HttpError(400, 'BAD_RANGE', 'The first day must be before the last day');
+    if (zoned(to).diff(zoned(from), 'years').years > 5) throw new HttpError(400, 'BAD_RANGE', 'Choose at most 5 years');
     const match = { $match: { status: 'delivered', deliveredAt: between(from, to) } };
     const sums = { deliveries: { $sum: 1 }, revenue: { $sum: '$price.total' } };
 

@@ -30,7 +30,7 @@ export function Trips() {
   };
 
   const query = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
-  const filters = { search: settledSearch, status: get('status'), from: get('from'), to: get('to') };
+  const filters = { search: settledSearch, status: get('status'), from: get('from'), to: get('to'), customer: get('customer') };
   for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
   const filtered = Object.values(filters).some(Boolean);
 
@@ -66,6 +66,14 @@ export function Trips() {
         <Field label="From" type="date" max={filters.to} value={filters.from} onChange={(value) => set('from', value)} />
         <Field label="To" type="date" min={filters.from} value={filters.to} onChange={(value) => set('to', value)} />
       </div>
+      {filters.customer && (
+        <p>
+          Only orders from {data?.orders.find((o) => o.customer?.id === filters.customer)?.customer?.name ?? 'one customer'}.{' '}
+          <button type="button" className="link-button" onClick={() => set('customer', '')}>
+            Show everyone
+          </button>
+        </p>
+      )}
       <FormError message={error} />
       {data?.orders.length === 0 && <p className="muted">{filtered ? 'No trips match.' : 'No orders yet.'}</p>}
       {!!data?.orders.length && (

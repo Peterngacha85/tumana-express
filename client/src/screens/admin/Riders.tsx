@@ -3,31 +3,19 @@ import { useOutletContext } from 'react-router';
 import { Badge } from '../../components/Badge';
 import { ConfirmButton } from '../../components/ConfirmButton';
 import { Field, FormError } from '../../components/form';
-import { Pager } from '../../components/Pager';
 import { vehicleLabel } from '../../components/VehicleChoice';
 import { api, type User, type VehicleType } from '../../lib/api';
 import { formatDate } from '../../lib/format';
-import { useLoad } from '../../lib/useLoad';
-import { useSettled } from '../../lib/useSettled';
-import type { AdminContext, UserPage } from './AdminLayout';
-import { OutcomeMessage, Photo } from './parts';
+import type { AdminContext } from './AdminLayout';
+import { OutcomeMessage, Photo, UserContact } from './parts';
 import { useAction } from './useAction';
+import { UserFilters, UserPager, useUserList } from './userList';
 
-const PAGE_SIZE = 20;
 type Run = ReturnType<typeof useAction>['run'];
 
 export function Riders() {
   const { pending } = useOutletContext<AdminContext>();
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [page, setPage] = useState(1);
-  const settledSearch = useSettled(search.trim());
-
-  const query = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
-  if (status) query.set('status', status);
-  if (settledSearch) query.set('search', settledSearch);
-  const all = useLoad<UserPage>(`/admin/riders?${query}`);
-
+  const all = useUserList('/admin/riders');
   const { busy, outcome, run } = useAction(() => {
     void pending.reload();
     void all.reload();
@@ -52,44 +40,20 @@ export function Riders() {
 
       <section aria-labelledby="all-title">
         <h2 id="all-title">All riders</h2>
-        <div className="filters">
-          <Field
-            label="Search"
-            type="search"
-            placeholder="Name, phone or email"
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
-          />
-          <div className="field">
-            <label htmlFor="rider-status">Status</label>
-            <select
-              id="rider-status"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All</option>
-              <option value="pending_approval">Not approved</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-            </select>
-          </div>
-        </div>
+        <UserFilters
+          list={all}
+          statuses={{ pending_approval: 'Not approved', active: 'Active', suspended: 'Suspended' }}
+        />
         <FormError message={all.error} />
         {all.data?.users.length === 0 && (
-          <p className="muted">{settledSearch || status ? 'No riders match.' : 'No riders have signed up yet.'}</p>
+          <p className="muted">{all.filtered ? 'No riders match.' : 'No riders have signed up yet.'}</p>
         )}
         <ul className="rows">
           {all.data?.users.map((rider) => (
             <RiderRow key={rider.id} rider={rider} busy={busy} run={run} />
           ))}
         </ul>
-        <Pager page={page} total={all.data?.total ?? 0} pageSize={PAGE_SIZE} onPage={setPage} />
+        <UserPager list={all} />
       </section>
     </>
   );
@@ -99,14 +63,6 @@ interface RowProps {
   rider: User;
   busy: boolean;
   run: Run;
-}
-
-function Contact({ rider }: { rider: User }) {
-  return (
-    <p className="muted">
-      {rider.phone ? <a href={`tel:${rider.phone}`}>{rider.phone}</a> : 'No phone yet'} · {rider.email}
-    </p>
-  );
 }
 
 function PendingRider({ rider, busy, run }: RowProps) {
@@ -120,7 +76,7 @@ function PendingRider({ rider, busy, run }: RowProps) {
       <Photo user={rider} />
       <div className="row-text">
         <strong>{rider.name}</strong>
-        <Contact rider={rider} />
+        <UserContact user={rider} />
         <p>
           {vehicleLabel(rider.rider?.vehicleType)} <span className="muted">· Signed up {formatDate(rider.createdAt)}</span>
         </p>
@@ -195,7 +151,7 @@ function RiderRow({ rider, busy, run }: RowProps) {
           {rider.status === 'suspended' && <Badge tone="bad">Suspended</Badge>}
           {rider.status === 'pending_approval' && (rejected ? <Badge tone="bad">Rejected</Badge> : <Badge tone="neutral">Waiting</Badge>)}
         </div>
-        <Contact rider={rider} />
+        <UserContact user={rider} />
         {rejected ? (
           <p>Your message: {profile.rejectionReason}</p>
         ) : (

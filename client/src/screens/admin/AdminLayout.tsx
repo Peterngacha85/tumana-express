@@ -1,4 +1,4 @@
-import { Banknote, Bike, MapPinned, ReceiptText, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
+import { Banknote, Bike, ChartColumn, MapPinned, ReceiptText, Settings as SettingsIcon, ShieldCheck, Users } from 'lucide-react';
 import { Suspense } from 'react';
 import { Outlet } from 'react-router';
 import { Shell } from '../../components/Shell';
@@ -32,7 +32,9 @@ export function AdminLayout() {
         { to: '/admin/live', label: 'Live map', icon: <MapPinned size={20} aria-hidden /> },
         { to: '/admin/trips', label: 'Trips', icon: <ReceiptText size={20} aria-hidden /> },
         { to: '/admin/riders', label: <Counted name="Riders" count={pending.data?.total} what="waiting for approval" />, icon: <Bike size={20} aria-hidden /> },
+        { to: '/admin/customers', label: 'Customers', icon: <Users size={20} aria-hidden /> },
         { to: '/admin/payments', label: <Counted name="Payments" count={unpaid.data?.total} what="waiting for payment" />, icon: <Banknote size={20} aria-hidden /> },
+        { to: '/admin/reports', label: 'Reports', icon: <ChartColumn size={20} aria-hidden /> },
         { to: '/admin/admins', label: 'Admins', icon: <ShieldCheck size={20} aria-hidden /> },
         { to: '/admin/settings', label: 'Settings', icon: <SettingsIcon size={20} aria-hidden /> },
       ]}

@@ -18,6 +18,14 @@ export function Photo({ user }: { user: User }) {
   );
 }
 
+export function UserContact({ user }: { user: User }) {
+  return (
+    <p className="muted">
+      {user.phone ? <a href={`tel:${user.phone}`}>{user.phone}</a> : 'No phone yet'} · {user.email}
+    </p>
+  );
+}
+
 export function OutcomeMessage({ outcome }: { outcome: Outcome | null }) {
   return (
     <div role="status">

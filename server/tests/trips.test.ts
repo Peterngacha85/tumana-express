@@ -335,6 +335,18 @@ describe('admin', () => {
     expect(await ids('to=2020-01-01')).toEqual([]);
   });
 
+  it('lists customers with their number of orders, and refuses odd report ranges', async () => {
+    const [a, busy, quiet] = [await admin(), await customer({ name: 'Busy Person' }), await customer({ name: 'Quiet Person' })];
+    await placeOrder(busy);
+    await placeOrder(busy);
+    const { users, total } = (await api(a).get('/admin/customers').expect(200)).body;
+    expect(total).toBe(2);
+    expect(Object.fromEntries(users.map((u: any) => [u.id, u.orderCount]))).toEqual({ [String(busy.id)]: 2, [String(quiet.id)]: 0 });
+    await api(a).get('/admin/reports?from=2026-02-01&to=2026-01-01').expect(400);
+    await api(a).get('/admin/reports?from=0002-01-01&to=2026-01-01').expect(400);
+    await api(a).get('/admin/reports?from=2026-01-01&to=2026-02-01').expect(200);
+  });
+
   it('changes prices for new estimates but never for an existing order', async () => {
     const [c, a] = [await customer(), await admin()];
     const trip = { pickup: NAIROBI, dropoff: WESTLANDS, packageSize: 'medium', vehicleType: 'motorcycle' };
