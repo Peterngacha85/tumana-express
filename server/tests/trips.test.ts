@@ -146,6 +146,14 @@ it('refuses deliveries on foot beyond 5 km', async () => {
   await api(c).post('/orders/estimate', { ...trip, dropoff: WESTLANDS }).expect(200);
 });
 
+it('does not mind when a rider accepts the same job twice', async () => {
+  const [c, r] = [await customer(), await rider()];
+  const { id } = await placeOrder(c);
+  await api(r).post(`/rider/jobs/${id}/accept`).expect(200);
+  await api(r).post(`/rider/jobs/${id}/accept`).expect(200);
+  expect((await Order.findById(id).lean())!.timeline.filter((t) => t.event === 'accepted')).toHaveLength(1);
+});
+
 it('gives a rider who reloads the offer or the job they were on', async () => {
   const [c, r] = [await customer(), await rider()];
   const { id } = await placeOrder(c);

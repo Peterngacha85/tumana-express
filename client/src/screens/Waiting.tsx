@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useAuth, useUser } from '../auth/AuthContext';
 import { Frame } from '../components/Frame';
 import { Popup } from '../components/Popup';
+import { PushCard } from '../components/PushCard';
 import { ProfilePhoto } from '../components/ProfilePhoto';
 import { SignOutButton } from '../components/SignOutButton';
 import { vehicleLabel } from '../components/VehicleChoice';
@@ -77,6 +78,7 @@ export function Waiting() {
           </div>
         )}
         <ProfilePhoto />
+        <PushCard invite />
         <dl className="details">
           <dt>Name</dt>
           <dd>{user.name}</dd>

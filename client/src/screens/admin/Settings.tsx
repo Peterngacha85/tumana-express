@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Field, FormError, SubmitButton } from '../../components/form';
+import { PushCard } from '../../components/PushCard';
 import { vehicleLabel } from '../../components/VehicleChoice';
 import type { AppSettings } from '../../lib/admin';
 import { api, type VehicleType } from '../../lib/api';
@@ -15,6 +16,7 @@ export function Settings() {
     <>
       <title>Settings · Tumana Express</title>
       <h1>Settings</h1>
+      <PushCard />
       {data ? (
         <SettingsForm initial={data.settings} />
       ) : error ? (

@@ -9,6 +9,7 @@ import { escapeRegex, name, objectId, pagination, parse, password, phone } from 
 import { requireRole } from '../middleware/auth';
 import { AuditLog, LocationPoint, Order, Rating, Settings, User, type IOrder, type IUser } from '../models';
 import { emitToUser } from '../realtime/events';
+import { announceDecision } from '../services/announce';
 import { hashPassword, revokeSessions } from '../services/auth';
 import { declineOffer } from '../services/dispatch';
 import { cancelOrder, markPaid } from '../services/orders';
@@ -300,6 +301,7 @@ export function adminRoutes(): Router {
       { $set: { status: 'active' }, $unset: { 'rider.rejectionReason': 1 } },
       'This rider is not waiting for approval, or has not added a phone number and vehicle type yet',
     );
+    announceDecision(rider);
     await audit(req.user, 'rider.approve', id);
     res.json({ user: userView(rider) });
   });
@@ -313,6 +315,7 @@ export function adminRoutes(): Router {
       { $set: { 'rider.rejectionReason': reason } },
       'This rider is not waiting for approval',
     );
+    announceDecision(rider, reason);
     await audit(req.user, 'rider.reject', id, { reason });
     res.json({ user: userView(rider) });
   });

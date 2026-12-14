@@ -4,7 +4,8 @@ import { haversineKm, pathKm, remainingOnRoute, type LngLat } from '../lib/geo';
 import { HttpError } from '../lib/errors';
 import { logger } from '../lib/logger';
 import { LocationPoint, Order, User, type IOrder } from '../models';
-import { emitOrderChanged, emitToAdmins, emitToTrip, emitToUser } from '../realtime/events';
+import { emitToAdmins, emitToTrip, emitToUser } from '../realtime/events';
+import { announceOrder } from './announce';
 import { getRoute } from './routing';
 
 export interface Fix {
@@ -126,7 +127,7 @@ async function advanceByMovement(order: IOrder, here: LngLat, now: Date): Promis
     { returnDocument: 'after' },
   ).lean();
   if (!updated) return order;
-  emitOrderChanged(updated);
+  announceOrder(updated);
   return updated;
 }
 

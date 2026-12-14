@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './auth/AuthContext';
 import { HomeOnly, SignedInOnly, SignedOutOnly } from './auth/guards';
 import { Frame } from './components/Frame';
 import { News } from './components/News';
+import { OpenFromNotification } from './components/OpenFromNotification';
 import { ChangePassword } from './screens/ChangePassword';
 import { CompleteProfile } from './screens/CompleteProfile';
 import { Admins } from './screens/admin/Admins';
@@ -37,6 +38,7 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <News />
+        <OpenFromNotification />
         <Screens />
       </AuthProvider>
     </BrowserRouter>

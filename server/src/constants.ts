@@ -45,12 +45,19 @@ export const TRIP_EVENTS = [...ORDER_STATUSES, 'arrived_at_pickup', 'arrived_at_
 export type TripEvent = (typeof TRIP_EVENTS)[number];
 
 export const OFFER_SECONDS = 30;
+/** For a rider who first has to pick up and unlock the phone. */
+export const PUSH_OFFER_SECONDS = 60;
 /** Give up with `no_rider_found` after looking for this long. */
 export const SEARCH_SECONDS = 180;
 /** Riders further than this from the pickup are not offered the job. */
 export const SEARCH_RADIUS_KM = 15;
 /** Idle riders report every 30 s; after this long without a fix they are not offered jobs. */
 export const LOCATION_FRESH_SECONDS = 120;
+/**
+ * A locked phone sends no position. Riders with notifications on are still asked, after everyone who is
+ * live, as long as their last position is not older than this.
+ */
+export const PUSH_LOCATION_SECONDS = 30 * 60;
 export const LOCATION_HISTORY_DAYS = 30;
 export const FREE_CANCEL_SECONDS = 120;
 /** Longest road distance a rider on foot is asked to cover. */

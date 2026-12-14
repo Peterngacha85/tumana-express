@@ -5,7 +5,8 @@ import { env } from '../config/env';
 import { conflict, HttpError, isDuplicateKey } from '../lib/errors';
 import { durationMs, signAccessToken, signRefreshToken, verifyGoogleTicket, verifyRefreshToken } from '../lib/tokens';
 import { Session, User, type IUser } from '../models';
-import { disconnectSession, disconnectUser, emitToAdmins } from '../realtime/events';
+import { disconnectSession, disconnectUser } from '../realtime/events';
+import { announceWaitingRider } from './announce';
 
 export type SelfSignupRole = Exclude<Role, 'admin'>;
 
@@ -34,8 +35,9 @@ export async function signup(input: SignupInput): Promise<IUser> {
       ...newAccount(role, vehicleType),
       passwordHash: await hashPassword(password),
     });
-    if (role === 'rider') emitToAdmins('rider:pending', { riderId: String(user._id) });
-    return user.toObject();
+    const created = user.toObject();
+    if (role === 'rider') announceWaitingRider(created);
+    return created;
   } catch (err) {
     if (isDuplicateKey(err)) throw conflict('EMAIL_TAKEN', 'An account with this email already exists');
     throw err;

@@ -1,6 +1,6 @@
 import { House, UserRound, Wallet } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
-import { Outlet, useNavigate, useOutletContext } from 'react-router';
+import { Outlet, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
 import { Counted } from '../../components/Counted';
 import { FormError } from '../../components/form';
@@ -40,6 +40,11 @@ export function RiderLayout() {
   const { data: home, error, reload } = useLoad<RiderHomeData>('/rider/home');
   const [offerProblem, setOfferProblem] = useState('');
   const online = home?.user.rider?.isOnline ?? false;
+
+  // A problem with an offer is old news once the rider has a job or moves to another page.
+  const { pathname } = useLocation();
+  const jobId = home?.activeJob?.id;
+  useEffect(() => setOfferProblem(''), [pathname, jobId]);
 
   // Ratings, deliveries and approval can change while the rider is here.
   const me = home?.user;

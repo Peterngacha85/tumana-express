@@ -1,7 +1,8 @@
 import { Banknote, Bike, ChartColumn, MapPinned, ReceiptText, Settings as SettingsIcon, ShieldCheck, Users } from 'lucide-react';
 import { Suspense, useEffect, useRef } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { Counted } from '../../components/Counted';
+import { PushCard } from '../../components/PushCard';
 import { Shell } from '../../components/Shell';
 import type { AdminOrderPage } from '../../lib/admin';
 import type { User } from '../../lib/api';
@@ -30,6 +31,7 @@ export function AdminLayout() {
   const pending = useLoad<UserPage>('/admin/riders/pending?limit=100');
   const unpaid = useLoad<AdminOrderPage>('/admin/payments?view=awaiting_payment&limit=100');
   const trips = useUnseen('/admin/trips');
+  const onSettings = useLocation().pathname === '/admin/settings'; // has the same card, to keep
   useNewRiders(pending.data);
 
   useSocket(true, {
@@ -72,6 +74,7 @@ export function AdminLayout() {
         { to: '/admin/settings', label: 'Settings', icon: <SettingsIcon size={20} aria-hidden /> },
       ]}
     >
+      {!onSettings && <PushCard invite />}
       {/* The screens with a map are downloaded only when they are opened. */}
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <Outlet context={{ pending, unpaid } satisfies AdminContext} />

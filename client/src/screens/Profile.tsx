@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth, useUser } from '../auth/AuthContext';
 import { Field, FormError, SubmitButton } from '../components/form';
+import { PushCard } from '../components/PushCard';
 import { ProfilePhoto } from '../components/ProfilePhoto';
 import { vehicleLabel } from '../components/VehicleChoice';
 import { api, type User } from '../lib/api';
@@ -80,6 +81,7 @@ export function Profile() {
           </p>
         )}
       </form>
+      <PushCard />
       <p>
         <Link to="/change-password">Change password</Link>
       </p>

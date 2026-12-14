@@ -1,9 +1,18 @@
 import type { Types } from 'mongoose';
-import { LOCATION_FRESH_SECONDS, OFFER_SECONDS, SEARCH_RADIUS_KM, SEARCH_SECONDS, ACTIVE_TRIP } from '../constants';
+import {
+  ACTIVE_TRIP,
+  LOCATION_FRESH_SECONDS,
+  OFFER_SECONDS,
+  PUSH_LOCATION_SECONDS,
+  PUSH_OFFER_SECONDS,
+  SEARCH_RADIUS_KM,
+  SEARCH_SECONDS,
+} from '../constants';
 import { logger } from '../lib/logger';
 import { Order, User } from '../models';
-import { closeTripRoom, emitOrderChanged, emitToUser } from '../realtime/events';
-import { jobCardView } from './views';
+import { closeTripRoom, emitToUser } from '../realtime/events';
+import { announceOffer, announceOrder } from './announce';
+import { usersWithPush } from './push';
 
 // Dispatch state lives in MongoDB, not in timers, so a server restart never loses a search or an offer.
 // Every step is a conditional update: when two things happen at once, exactly one of them wins.
@@ -16,28 +25,38 @@ export async function dispatchOrder(orderId: Types.ObjectId): Promise<void> {
   if (!order) return;
 
   const now = new Date();
-  const available = {
+  const availableSince = (seconds: number) => ({
     role: 'rider' as const,
     status: 'active' as const,
     'rider.isOnline': true,
     'rider.vehicleType': order.vehicleType,
     'rider.activeOrder': null,
-    'rider.locationAt': { $gte: new Date(now.getTime() - LOCATION_FRESH_SECONDS * 1000) },
+    'rider.locationAt': { $gte: new Date(now.getTime() - seconds * 1000) },
     $or: offerIsFree(now),
-  };
-  const nearest = await User.find({
-    ...available,
-    _id: { $nin: order.declinedBy },
-    'rider.location': {
-      $near: { $geometry: order.pickup.location, $maxDistance: SEARCH_RADIUS_KM * 1000 },
-    },
-  })
-    .limit(5)
-    .select('_id')
-    .lean();
+  });
+  const nearestOf = (available: object, only?: Types.ObjectId[]) =>
+    User.find({
+      ...available,
+      _id: { $nin: order.declinedBy, ...(only && { $in: only }) },
+      'rider.location': {
+        $near: { $geometry: order.pickup.location, $maxDistance: SEARCH_RADIUS_KM * 1000 },
+      },
+    })
+      .limit(5)
+      .select('_id')
+      .lean();
+
+  let available = availableSince(LOCATION_FRESH_SECONDS);
+  let offerSeconds = OFFER_SECONDS;
+  let nearest = await nearestOf(available);
+  if (nearest.length === 0) {
+    available = availableSince(PUSH_LOCATION_SECONDS);
+    offerSeconds = PUSH_OFFER_SECONDS;
+    nearest = await nearestOf(available, await usersWithPush());
+  }
 
   for (const { _id: riderId } of nearest) {
-    const expiresAt = new Date(Date.now() + OFFER_SECONDS * 1000);
+    const expiresAt = new Date(Date.now() + offerSeconds * 1000);
     const claimed = await User.updateOne(
       { ...available, _id: riderId },
       { $set: { 'rider.offer': { order: order._id, expiresAt } } },
@@ -52,7 +71,7 @@ export async function dispatchOrder(orderId: Types.ObjectId): Promise<void> {
       await clearRiderOffer(riderId, order._id); // cancelled or already offered meanwhile
       return;
     }
-    emitToUser(riderId, 'job:offer', jobCardView(order, expiresAt));
+    announceOffer(order, riderId, expiresAt);
     return;
   }
 }
@@ -94,7 +113,7 @@ export async function sweepSearches(now = new Date()): Promise<void> {
       { returnDocument: 'after' },
     ).lean();
     if (given) {
-      emitOrderChanged(given);
+      announceOrder(given);
       closeTripRoom(_id);
     }
   }

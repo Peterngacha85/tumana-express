@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { FormError } from '../../components/form';
+import { PushCard } from '../../components/PushCard';
 import { TripMap } from '../../components/TripMap';
 import { useSoundState } from '../../lib/alerts';
 import { api } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { currentFix } from '../../lib/location';
 import { statusLabel } from '../../lib/orders';
+import { usePushState } from '../../lib/push';
 import { useRider } from './RiderLayout';
 
 export function RiderHome() {
@@ -16,6 +18,7 @@ export function RiderHome() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const sound = useSoundState();
+  const push = usePushState();
 
   const toggle = async () => {
     setBusy(true);
@@ -69,9 +72,17 @@ export function RiderHome() {
               <strong>You will not hear new jobs.</strong> {sound === 'off' ? 'Turn the sound on at the top.' : 'Tap anywhere to turn the sound on.'}
             </p>
           )}
-          {online && <p className="hint">Keep this page open. Jobs and your location stop when you close it or lock your phone.</p>}
+          {online && (
+            <p className="hint">
+              {push === 'on'
+                ? 'Keep this page open to be asked first. With your phone locked, you still hear about jobs for half an hour. Open this page again to stay in line.'
+                : 'Keep this page open. Jobs and your location stop when you close it or lock your phone.'}
+            </p>
+          )}
         </section>
       )}
+
+      <PushCard invite />
 
       <dl className="today">
         <div>

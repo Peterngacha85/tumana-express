@@ -2,6 +2,7 @@ import { PackagePlus } from 'lucide-react';
 import { Link } from 'react-router';
 import { useUser } from '../../auth/AuthContext';
 import { FormError } from '../../components/form';
+import { PushCard } from '../../components/PushCard';
 import { isFinished, type OrderPage } from '../../lib/orders';
 import { useLoad } from '../../lib/useLoad';
 import { TripList } from './TripList';
@@ -21,6 +22,7 @@ export function CustomerHome() {
         Order a delivery
       </Link>
       <FormError message={error} />
+      <PushCard invite />
       {running.length > 0 && (
         <section aria-labelledby="running-title">
           <h2 id="running-title">Happening now</h2>

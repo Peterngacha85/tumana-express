@@ -5,8 +5,9 @@ import { conflict, forbidden } from '../lib/errors';
 import { name, parse, password, phone } from '../lib/validation';
 import { passwordLimiter } from '../middleware/rateLimit';
 import { User } from '../models';
-import { emitToAdmins } from '../realtime/events';
+import { announceWaitingRider } from '../services/announce';
 import { changePassword } from '../services/auth';
+import { isPushEndpoint, pushKeys, removePush, savePush } from '../services/push';
 import { isMainAdmin } from '../services/seed';
 import { photoUpload, savePhoto } from '../services/uploads';
 import { userView } from '../services/views';
@@ -16,6 +17,10 @@ const profileSchema = z.object({
   phone: phone.optional(),
   vehicleType: z.enum(VEHICLE_TYPES).optional(),
 });
+
+const endpoint = z.string().max(1000).refine(isPushEndpoint, 'This browser is not supported');
+const key = z.string().regex(/^[\w-]{10,200}$/);
+const subscriptionSchema = z.object({ endpoint, keys: z.object({ p256dh: key, auth: key }) });
 
 export function meRoutes(): Router {
   const router = Router();
@@ -41,7 +46,7 @@ export function meRoutes(): Router {
       { returnDocument: 'after' },
     ).lean();
     if (!user) throw conflict('INVALID_STATUS', 'Your account just changed. Please reload.');
-    if (pendingRider) emitToAdmins('rider:pending', { riderId: String(user._id) });
+    if (pendingRider) announceWaitingRider(user, req.user);
     res.json({ user: userView(user) });
   });
 
@@ -56,8 +61,23 @@ export function meRoutes(): Router {
     )
       .orFail()
       .lean();
-    if (pendingRider) emitToAdmins('rider:pending', { riderId: String(user._id) });
+    if (pendingRider) announceWaitingRider(user, req.user);
     res.json({ user: userView(user) });
+  });
+
+  /** What a browser needs to switch notifications on. */
+  router.get('/push', async (_req, res) => {
+    res.json({ publicKey: (await pushKeys()).publicKey });
+  });
+
+  router.post('/push', async (req, res) => {
+    await savePush(req.user._id, req.sessionId, parse(subscriptionSchema, req.body));
+    res.status(204).end();
+  });
+
+  router.post('/push/off', async (req, res) => {
+    await removePush(req.user._id, parse(z.object({ endpoint }), req.body).endpoint);
+    res.status(204).end();
   });
 
   router.post('/password', passwordLimiter(), async (req, res) => {

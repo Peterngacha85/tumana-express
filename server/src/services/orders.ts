@@ -14,7 +14,8 @@ import { conflict, HttpError, isDuplicateKey, notFound } from '../lib/errors';
 import { haversineKm, type LngLat } from '../lib/geo';
 import { logger } from '../lib/logger';
 import { Order, Rating, User, type IOrder, type IUser } from '../models';
-import { closeTripRoom, emitOrderChanged, emitToAdmins, emitToTrip, emitToUser } from '../realtime/events';
+import { closeTripRoom, emitToTrip, emitToUser } from '../realtime/events';
+import { announceNewOrder, announceOrder, announcePaid } from './announce';
 import { clearRiderOffer, dispatchOrder } from './dispatch';
 import { calculatePrice, paymentMethodFor } from './pricing';
 import { getRoute } from './routing';
@@ -94,8 +95,8 @@ export async function createOrder(customerId: Types.ObjectId, input: NewOrder): 
   for (let attempt = 1; ; attempt++) {
     try {
       const order = (await Order.create({ ...fields, code: newCode() })).toObject();
-      emitOrderChanged(order);
-      emitToAdmins('order:new', { orderId: String(order._id), code: order.code, status });
+      announceOrder(order);
+      announceNewOrder(order);
       if (status === 'searching') {
         // The order is saved; if this first attempt fails, the dispatcher picks it up seconds later.
         await dispatchOrder(order._id).catch((err) => logger.error({ err }, 'first dispatch failed'));
@@ -119,7 +120,7 @@ async function startSearch(filter: object, extra: object = {}): Promise<IOrder |
     { returnDocument: 'after' },
   ).lean();
   if (!order) return null;
-  emitOrderChanged(order);
+  announceOrder(order);
   await dispatchOrder(order._id);
   return order;
 }
@@ -136,7 +137,7 @@ export async function markPaid(orderId: string, adminId: Types.ObjectId): Promis
     { payment_status: 'paid', paidAt: new Date(), paidMarkedBy: adminId },
   );
   if (!order) throw conflict('INVALID_STATUS', 'This order is not waiting for payment');
-  emitToUser(order.customer, 'order:paid', { orderId });
+  announcePaid(order);
   return order;
 }
 
@@ -182,7 +183,7 @@ export async function cancelOrder(orderId: string, by: IUser, reason: string): P
 }
 
 function finishTrip(order: IOrder) {
-  emitOrderChanged(order);
+  announceOrder(order);
   closeTripRoom(order._id);
   forgetTrip(order._id);
 }
@@ -203,7 +204,12 @@ export async function acceptOffer(orderId: string, riderId: Types.ObjectId): Pro
     { $set: { 'rider.activeOrder': orderId, 'rider.offer': null } },
     { returnDocument: 'after' },
   ).lean();
-  if (!rider) throw gone();
+  if (!rider) {
+    // Accepted a moment ago, in another tab or because a slow connection sent it twice: that is fine.
+    const mine = await Order.findOne({ _id: orderId, rider: riderId, status: { $in: ACTIVE_TRIP } }).lean();
+    if (mine) return mine;
+    throw gone();
+  }
 
   const order = await Order.findOneAndUpdate(
     { _id: orderId, status: 'searching', 'offer.rider': riderId, 'offer.expiresAt': { $gt: now } },
@@ -218,7 +224,7 @@ export async function acceptOffer(orderId: string, riderId: Types.ObjectId): Pro
     throw gone();
   }
 
-  emitOrderChanged(order);
+  announceOrder(order);
   if (rider.rider?.location) void loadApproachRoute(order, rider.rider.location.coordinates);
   return order;
 }
@@ -301,7 +307,7 @@ export async function riderStep(
     );
     finishTrip(updated);
   } else {
-    emitOrderChanged(updated);
+    announceOrder(updated);
   }
   return updated;
 }
