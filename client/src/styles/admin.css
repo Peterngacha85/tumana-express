@@ -146,7 +146,7 @@
   white-space: nowrap;
 }
 /* Two date boxes do not fit side by side */
-@media (max-width: 359px) {
+@media (max-width: 399px) {
   .trip-filters > * {
     grid-column: 1 / -1;
   }
