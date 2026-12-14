@@ -1,0 +1,311 @@
+.button.big {
+  min-height: 4.5rem;
+  font-size: 1.25rem;
+}
+.price {
+  white-space: nowrap;
+  color: var(--navy);
+  font-size: 1.375rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+/* Form or trip details with a map. One column on phones, the map beside everything on wide screens */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.split-map {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 42dvh;
+  min-height: 16rem;
+}
+.split-map > :first-child {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.map-caption {
+  margin: 0;
+  color: var(--navy);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Always in reach, so the price is visible while filling in the rest */
+.order-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 -1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.order-bar > div {
+  display: grid;
+}
+.order-bar .button {
+  width: auto;
+}
+
+.place .field-control input {
+  text-overflow: ellipsis;
+}
+.suggestions {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  max-height: 18rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--textMuted);
+  border-radius: 0.625rem;
+}
+.suggestions li {
+  display: grid;
+  min-height: 2.75rem;
+  align-content: center;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.suggestions li .muted {
+  font-size: 0.875rem;
+}
+.suggestions li:hover,
+.suggestions li[aria-selected='true'] {
+  background: var(--background);
+}
+.suggestions li[aria-selected='true'] {
+  outline: 1px solid var(--navy);
+}
+.choice:has(input:disabled) {
+  background: var(--background);
+  border-style: dashed;
+  color: var(--textMuted);
+  cursor: not-allowed;
+}
+
+.headline {
+  display: flex;
+  gap: 0.875rem;
+  align-items: flex-start;
+}
+.headline .button {
+  margin-top: 0.75rem;
+}
+.spinner {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 0.125rem;
+  border: 4px solid var(--border);
+  border-top-color: var(--crimson);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 4s;
+  }
+}
+
+.rider-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.875rem 1rem;
+  align-items: center;
+  max-width: none;
+}
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.contact {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.5rem;
+  color: var(--textMuted);
+}
+.timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0.6875rem;
+  height: 100%;
+  border-left: 2px solid var(--border);
+}
+.timeline .dot {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.timeline .done {
+  color: var(--textPrimary);
+}
+.timeline .done .dot {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--surface);
+}
+.timeline [aria-current] {
+  font-weight: 700;
+}
+
+.split .panel {
+  max-width: none;
+}
+.details.total {
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: 0.875rem;
+}
+
+.stars {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+.stars label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.375rem;
+  color: var(--textMuted);
+  cursor: pointer;
+}
+.stars label.on {
+  color: var(--crimson);
+}
+.stars label.on svg {
+  fill: currentColor;
+}
+.stars label:has(input:focus-visible) {
+  outline: 3px solid var(--navy);
+}
+.stars input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.stars span {
+  margin-left: 0.5rem;
+}
+
+.person {
+  display: grid;
+  gap: 0.75rem;
+}
+.person p {
+  display: grid;
+}
+.proof {
+  width: 100%;
+  max-height: 16rem;
+  object-fit: contain;
+  border-radius: 0.625rem;
+  background: var(--background);
+}
+
+.trip-row {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  color: var(--textPrimary);
+  font-weight: 400;
+  text-decoration: none;
+}
+.trip-row:hover {
+  border-color: var(--navy);
+}
+.trip-places {
+  overflow-wrap: anywhere;
+}
+.trip-end {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.follow {
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 900px) {
+  .shell-main:has(.split) {
+    max-width: none;
+  }
+  .button.big {
+    width: fit-content;
+    padding: 0 2rem;
+  }
+  .split {
+    grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 1rem 2rem;
+    align-items: start;
+  }
+  .split > * {
+    grid-column: 1;
+  }
+  .split-map {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    position: sticky;
+    top: 2rem;
+    height: calc(100dvh - 4rem);
+  }
+  .order-bar {
+    margin: 0;
+    padding: 1rem 0;
+    background: var(--background);
+  }
+}

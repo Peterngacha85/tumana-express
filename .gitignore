@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+# Secrets: only the .env.example templates are committed
+.env
+.env.*
+!.env.example

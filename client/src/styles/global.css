@@ -1,0 +1,355 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--textPrimary);
+  font: 400 1rem/1.5 'Archivo Variable', system-ui, sans-serif;
+}
+h1,
+p {
+  margin: 0;
+}
+h1 {
+  color: var(--navy);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+a {
+  color: var(--navy);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--textMuted);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Page frame: navy band on phones, navy side panel on wide screens */
+.frame {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.frame-brand {
+  background: var(--navy);
+  color: var(--surface);
+  padding: 1.25rem 1.25rem 3.5rem;
+}
+.frame-brand :focus-visible {
+  outline-color: var(--surface);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: inherit;
+  font-size: 1.125rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.wordmark img {
+  width: 2rem;
+  height: 2rem;
+}
+.frame-pitch {
+  display: none;
+}
+.frame-main {
+  flex: 1;
+  padding: 0 1rem 2rem;
+}
+.card {
+  width: 100%;
+  max-width: 27rem;
+  margin: -2.25rem auto 0;
+  padding: 1.5rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+.card > header {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+}
+@media (min-width: 900px) {
+  .frame {
+    flex-direction: row;
+  }
+  .frame-brand {
+    position: sticky;
+    top: 0;
+    width: 40%;
+    max-width: 34rem;
+    height: 100dvh;
+    padding: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .frame-pitch {
+    display: grid;
+    gap: 2rem;
+  }
+  .frame-pitch p {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .frame-pitch svg {
+    width: 100%;
+    max-width: 20rem;
+  }
+  .frame-main {
+    display: grid;
+    place-items: center;
+    padding: 2.5rem;
+  }
+  .card {
+    margin: 0;
+    padding: 2rem;
+  }
+}
+
+/* Form controls: 48px tall, and 16px text so iPhones do not zoom in */
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+.field > label:not(.link-button),
+.legend {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.field-control {
+  position: relative;
+}
+.field-control input {
+  width: 100%;
+  height: 3rem;
+  padding: 0 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--textMuted);
+  border-radius: 0.625rem;
+}
+.field-control input[aria-invalid='true'] {
+  border-color: var(--crimson);
+}
+.field-control:has(button) input {
+  padding-right: 3.25rem;
+}
+.field-control button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 3rem;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: 0.625rem;
+  color: var(--textMuted);
+  cursor: pointer;
+}
+.hint {
+  font-size: 0.875rem;
+  color: var(--textMuted);
+}
+.error {
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--crimson);
+}
+.notice {
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--crimson);
+  border-radius: 0.625rem;
+  background: var(--surface);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.primary {
+  background: var(--crimson);
+  color: var(--surface);
+}
+.button.secondary {
+  background: var(--surface);
+  border-color: var(--textMuted);
+  color: var(--textPrimary);
+}
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.link-button {
+  padding: 0.5rem 0;
+  background: none;
+  border: 0;
+  color: var(--navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--textMuted);
+  font-size: 0.875rem;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+
+/* Radio groups drawn as cards */
+.choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.choices .legend {
+  padding: 0;
+  margin-bottom: 0.375rem;
+}
+.choices .error {
+  margin-top: 0.375rem;
+}
+.choices-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.5rem;
+}
+.choice {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.25rem;
+  min-height: 3rem;
+  padding: 0.625rem 0.25rem;
+  border: 1px solid var(--textMuted);
+  border-radius: 0.625rem;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice small {
+  font-weight: 400;
+  color: var(--textMuted);
+}
+.choice:has(input:checked) {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--surface);
+}
+.choice:has(input:checked) small {
+  color: inherit;
+}
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+/* Rider photo row, details list and card footer */
+.photo-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.photo-input:has(input:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+.avatar {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--background);
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  color: var(--textMuted);
+}
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.375rem 1rem;
+  margin: 0;
+}
+.details dt {
+  color: var(--textMuted);
+}
+.details dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

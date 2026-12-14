@@ -1,0 +1,206 @@
+.settings {
+  display: grid;
+  gap: 1rem;
+}
+.settings-save {
+  max-width: 30rem;
+}
+.rate {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0.75rem;
+  align-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+.rate .legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  color: var(--navy);
+}
+.rate .field > label {
+  font-weight: 400;
+}
+.rate > .hint {
+  grid-column: 1 / -1;
+}
+
+/* The deliveries behind a rider's cash */
+.row-more {
+  grid-column: 1 / -1;
+}
+.row-more summary {
+  width: fit-content;
+  padding: 0.5rem 0;
+  color: var(--navy);
+  font-weight: 600;
+  cursor: pointer;
+}
+.row-more ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row-more li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Live map */
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legend-row li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.legend-row .vehicle-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.legend-row svg {
+  width: 1rem;
+  height: 1rem;
+}
+.row.live-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.live-row.selected {
+  border-color: var(--navy);
+  outline: 1px solid var(--navy);
+}
+.map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--textMuted);
+  font-size: 0.875rem;
+}
+.map-key span::before {
+  content: '';
+  display: inline-block;
+  width: 1.5rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  border-top: 4px solid var(--navy);
+}
+.map-key .ridden::before {
+  border-color: var(--crimson);
+}
+
+/* Trips: cards on phones, a table on wide screens */
+.trip-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.trip-filters > :nth-child(-n + 2) {
+  grid-column: 1 / -1;
+}
+.trip-filters select {
+  width: 100%;
+  height: 3rem;
+}
+.trips {
+  display: block;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.trips tbody {
+  display: grid;
+  gap: 0.625rem;
+}
+.trips tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 1rem;
+  padding: 0.875rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+.trips td {
+  padding: 0;
+}
+.trips .wide,
+.trips td[data-label] {
+  grid-column: 1 / -1;
+}
+.trips .number {
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Two date boxes do not fit side by side */
+@media (max-width: 359px) {
+  .trip-filters > * {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 899px) {
+  .trips thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .trips td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--textMuted);
+  }
+}
+@media (min-width: 900px) {
+  .trip-filters {
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  }
+  .trip-filters > :nth-child(-n + 2) {
+    grid-column: auto;
+  }
+  .trips {
+    display: table;
+    overflow-wrap: break-word;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-spacing: 0;
+    border-radius: 0.875rem;
+  }
+  .trips tbody {
+    display: table-row-group;
+  }
+  .trips tr {
+    display: table-row;
+    background: none;
+  }
+  .trips th,
+  .trips td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  .trips td {
+    border-top: 1px solid var(--border);
+  }
+  .trips th {
+    color: var(--textMuted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .trips .number {
+    text-align: right;
+  }
+  .trips .badge {
+    white-space: nowrap;
+  }
+}
