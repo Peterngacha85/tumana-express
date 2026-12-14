@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { HomeOnly, SignedInOnly, SignedOutOnly } from './auth/guards';
 import { Frame } from './components/Frame';
+import { News } from './components/News';
 import { ChangePassword } from './screens/ChangePassword';
 import { CompleteProfile } from './screens/CompleteProfile';
 import { Admins } from './screens/admin/Admins';
@@ -35,6 +36,7 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <News />
         <Screens />
       </AuthProvider>
     </BrowserRouter>
@@ -103,7 +105,7 @@ function Screens() {
       <Route element={<HomeOnly path="/waiting" />}>
         <Route path="/waiting" element={<Waiting />} />
       </Route>
-      {/* Also covers /auth/callback: by now the cookie from Google has signed the person in. */}
+      {/* Also covers /auth/callback: by now AuthProvider has signed the person in. */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

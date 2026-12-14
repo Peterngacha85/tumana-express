@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 import { useUser } from '../auth/AuthContext';
 import '../styles/shell.css';
 import { SignOutButton } from './SignOutButton';
+import { SoundButton } from './SoundButton';
 
 export interface MenuItem {
   to: string;
@@ -31,7 +32,8 @@ export function Shell({ home, menu, children }: { home: string; menu: MenuItem[]
           ))}
         </nav>
         <div className="shell-me">
-          <span>{user.email}</span>
+          <SoundButton />
+          <span className="shell-email">{user.email}</span>
           <SignOutButton />
         </div>
       </header>

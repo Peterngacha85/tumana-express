@@ -3,7 +3,7 @@ import { FormError } from '../../components/form';
 import { formatKm, formatMoney } from '../../lib/format';
 import { packageLabel } from '../../lib/orders';
 import type { Offer } from '../../lib/rider';
-import { ring } from '../../lib/ring';
+import { ring } from '../../lib/alerts';
 
 interface Props {
   offer: Offer;

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env';
 
@@ -24,6 +25,24 @@ function verify(token: string, secret: string): TokenClaims | null {
     const payload = jwt.verify(token, secret, { algorithms: ['HS256'] });
     if (typeof payload === 'string' || !payload.sub || typeof payload.sid !== 'string') return null;
     return { userId: payload.sub, sessionId: payload.sid };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Hands a Google sign-in from the API's address over to the website. It sits in the address bar for a moment,
+ * so on its own it is worthless: it only works together with the secret of the browser that started (PKCE).
+ */
+export const signGoogleTicket = (userId: string, challenge: string) =>
+  jwt.sign({ challenge }, env.JWT_ACCESS_SECRET, { algorithm: 'HS256', subject: userId, audience: 'google', expiresIn: '2m' });
+
+/** The user the ticket is for, or null. */
+export function verifyGoogleTicket(ticket: string, verifier: string): string | null {
+  try {
+    const payload = jwt.verify(ticket, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'], audience: 'google' });
+    const challenge = createHash('sha256').update(verifier).digest('base64url');
+    return typeof payload !== 'string' && payload.sub && payload.challenge === challenge ? payload.sub : null;
   } catch {
     return null;
   }

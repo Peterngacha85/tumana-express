@@ -370,3 +370,29 @@ describe('admin', () => {
     expect(pricing.foot).toEqual({ baseFee: 100, perKm: 30 });
   });
 });
+
+it('tells admins about new orders and riders, and the customer what happened', async () => {
+  const [c, r, a] = [await customer(), await rider(), await admin()];
+  const [cs, as] = [await socketFor(c), await socketFor(a)];
+
+  const waiting = next(as, 'rider:pending');
+  const signup = { role: 'rider', name: 'New Rider', email: 'new@example.com', phone: '0722000333', password: 'good password' };
+  const { body } = await api().post('/auth/signup', { ...signup, vehicleType: 'car' }).expect(201);
+  expect(await waiting).toEqual({ riderId: body.user.id });
+
+  const placed = next(as, 'order:new');
+  const order = await placeOrder(c);
+  expect(await placed).toMatchObject({ orderId: order.id, code: expect.stringMatching(/^TX-/), status: 'searching' });
+  await api(r).post(`/rider/jobs/${order.id}/accept`).expect(200);
+  const arrived = next(cs, 'trip:update');
+  await api(r).post(`/rider/jobs/${order.id}/arrived-at-pickup`).expect(200);
+  expect(await arrived).toMatchObject({ event: 'arrived_at_pickup' });
+  const cancelled = next(cs, 'trip:update');
+  await api(a).post(`/admin/orders/${order.id}/cancel`, { reason: 'Road closed' }).expect(204);
+  expect(await cancelled).toMatchObject({ status: 'cancelled', event: 'cancelled', cancelledBy: 'admin' });
+
+  const far = await placeOrder(c, THIKA);
+  const paid = next(cs, 'order:paid');
+  await api(a).post(`/admin/orders/${far.id}/mark-paid`).expect(200);
+  expect(await paid).toEqual({ orderId: far.id });
+});

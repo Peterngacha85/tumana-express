@@ -353,3 +353,84 @@ input {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Short messages on top of every page */
+.news {
+  position: fixed;
+  z-index: 10;
+  top: 0.75rem;
+  right: 0.75rem;
+  left: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.news li {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 2px solid var(--navy);
+  border-radius: 0.875rem;
+  pointer-events: auto;
+}
+.news a {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 0 0.75rem 1rem;
+  color: var(--navy);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.news button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: none;
+  border: 0;
+  color: var(--textMuted);
+  cursor: pointer;
+}
+@media (min-width: 900px) {
+  .news {
+    left: auto;
+    width: 24rem;
+  }
+}
+
+.popup {
+  width: calc(100% - 2rem);
+  max-width: 26rem;
+  margin: auto;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--textPrimary);
+}
+.popup[open] {
+  display: grid;
+  gap: 1rem;
+}
+.popup::backdrop {
+  background: var(--navy);
+  opacity: 0.75;
+}
+.popup h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+.popup p {
+  margin: 0;
+}
+.popup ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-weight: 600;
+}

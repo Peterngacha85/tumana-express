@@ -4,6 +4,7 @@ import { useAuth, useUser } from '../auth/AuthContext';
 import { homeFor, needsDetails } from '../auth/guards';
 import { Field, FormError, SubmitButton } from '../components/form';
 import { Frame } from '../components/Frame';
+import { Popup } from '../components/Popup';
 import { SignOutButton } from '../components/SignOutButton';
 import { VehicleChoice } from '../components/VehicleChoice';
 import { api, type User, type VehicleType } from '../lib/api';
@@ -19,8 +20,14 @@ export function CompleteProfile() {
   const [phone, setPhone] = useState(user.phone ?? '');
   const [vehicleType, setVehicleType] = useState<VehicleType | ''>(user.rider?.vehicleType ?? '');
   const { busy, errors, submit, clearEdited } = useSubmit();
+  const [told, setTold] = useState(false);
   const incomplete = needsDetails(user);
   const picksVehicle = user.role === 'rider' && user.status === 'pending_approval';
+
+  const missing = [
+    !user.phone && 'Your phone number',
+    user.role === 'rider' && !user.rider?.vehicleType && 'How you deliver: on foot, motorcycle or car',
+  ].filter((item) => item !== false);
 
   const save = () =>
     submit(
@@ -41,6 +48,17 @@ export function CompleteProfile() {
       title={incomplete ? 'Almost done' : 'Your details'}
       intro={incomplete ? 'We need a little more before you start.' : undefined}
     >
+      {incomplete && !told && (
+        <Popup title="You are signed in. Almost done!" button="Add it now" onClose={() => setTold(true)}>
+          <p>We still need:</p>
+          <ul>
+            {missing.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p>{user.role === 'rider' ? 'After that, we send your request to Tumana for approval.' : 'After that, you can order a delivery.'}</p>
+        </Popup>
+      )}
       <form
         className="stack"
         noValidate

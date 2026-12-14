@@ -14,7 +14,7 @@ import { conflict, HttpError, isDuplicateKey, notFound } from '../lib/errors';
 import { haversineKm, type LngLat } from '../lib/geo';
 import { logger } from '../lib/logger';
 import { Order, Rating, User, type IOrder, type IUser } from '../models';
-import { closeTripRoom, emitOrderChanged, emitToTrip, emitToUser } from '../realtime/events';
+import { closeTripRoom, emitOrderChanged, emitToAdmins, emitToTrip, emitToUser } from '../realtime/events';
 import { clearRiderOffer, dispatchOrder } from './dispatch';
 import { calculatePrice, paymentMethodFor } from './pricing';
 import { getRoute } from './routing';
@@ -95,6 +95,7 @@ export async function createOrder(customerId: Types.ObjectId, input: NewOrder): 
     try {
       const order = (await Order.create({ ...fields, code: newCode() })).toObject();
       emitOrderChanged(order);
+      emitToAdmins('order:new', { orderId: String(order._id), code: order.code, status });
       if (status === 'searching') {
         // The order is saved; if this first attempt fails, the dispatcher picks it up seconds later.
         await dispatchOrder(order._id).catch((err) => logger.error({ err }, 'first dispatch failed'));
@@ -135,6 +136,7 @@ export async function markPaid(orderId: string, adminId: Types.ObjectId): Promis
     { payment_status: 'paid', paidAt: new Date(), paidMarkedBy: adminId },
   );
   if (!order) throw conflict('INVALID_STATUS', 'This order is not waiting for payment');
+  emitToUser(order.customer, 'order:paid', { orderId });
   return order;
 }
 
@@ -147,11 +149,13 @@ export async function cancelOrder(orderId: string, by: IUser, reason: string): P
   const now = new Date();
   const allowed: OrderStatus[] = [...(isAdmin ? [...BEFORE_PICKUP, ...ACTIVE_TRIP] : BEFORE_PICKUP), 'no_rider_found'];
   const late = !!current.acceptedAt && now.getTime() - current.acceptedAt.getTime() > FREE_CANCEL_SECONDS * 1000;
+  const cancellation = { by: by.role as Role, reason, late, at: now };
+  const cancelled = { event: 'cancelled' as const, at: now };
   const before = await Order.findOneAndUpdate(
     { _id: orderId, ...owner, status: { $in: allowed } },
     {
-      $set: { status: 'cancelled', offer: null, cancellation: { by: by.role as Role, reason, late, at: now } },
-      $push: { timeline: { event: 'cancelled', at: now } },
+      $set: { status: 'cancelled', offer: null, cancellation },
+      $push: { timeline: cancelled },
     },
     { returnDocument: 'before' },
   ).lean();
@@ -172,7 +176,7 @@ export async function cancelOrder(orderId: string, by: IUser, reason: string): P
       { $set: { 'rider.activeOrder': null } },
     );
   }
-  const order = { ...before, status: 'cancelled' as const };
+  const order = { ...before, status: 'cancelled' as const, cancellation, timeline: [...before.timeline, cancelled] };
   finishTrip(order);
   return order;
 }

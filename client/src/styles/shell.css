@@ -37,8 +37,27 @@
 .shell-side .link-button {
   color: inherit;
 }
-.shell-me span {
+.shell-me {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.shell-email {
   display: none;
+}
+.sound-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 .count {
   min-width: 1.5rem;
@@ -199,7 +218,6 @@
     grid-template-columns: repeat(4, 1fr);
   }
   .shell-side nav.many a {
-    position: relative;
     flex-direction: column;
     justify-content: center;
     gap: 0.125rem;
@@ -207,13 +225,32 @@
     padding: 0.25rem 0;
     font-size: 0.8125rem;
   }
-  .shell-side nav.many .count {
+  .shell-side nav a {
+    position: relative;
+  }
+  /* On top of the tab's corner, so it never makes the menu wider */
+  .shell-side nav .count {
     position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .shell-side nav.many .count {
     top: 0.125rem;
+    right: auto;
     left: calc(50% + 0.5rem);
+  }
+  .count {
     min-width: 1.25rem;
     padding: 0 0.25rem;
     font-size: 0.75rem;
+  }
+  /* Only the icon: the words stay for screen readers */
+  .sound-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 @media (max-width: 359px) {
@@ -244,7 +281,12 @@
   .shell-side nav a {
     border-radius: 0.625rem;
   }
-  .shell-me span {
+  .shell-me {
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
+  }
+  .shell-email {
     display: block;
     font-size: 0.875rem;
     overflow-wrap: anywhere;

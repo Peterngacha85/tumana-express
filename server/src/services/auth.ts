@@ -3,9 +3,9 @@ import type { Types } from 'mongoose';
 import type { Role, VehicleType } from '../constants';
 import { env } from '../config/env';
 import { conflict, HttpError, isDuplicateKey } from '../lib/errors';
-import { durationMs, signAccessToken, signRefreshToken, verifyRefreshToken } from '../lib/tokens';
+import { durationMs, signAccessToken, signRefreshToken, verifyGoogleTicket, verifyRefreshToken } from '../lib/tokens';
 import { Session, User, type IUser } from '../models';
-import { disconnectSession, disconnectUser } from '../realtime/events';
+import { disconnectSession, disconnectUser, emitToAdmins } from '../realtime/events';
 
 export type SelfSignupRole = Exclude<Role, 'admin'>;
 
@@ -34,6 +34,7 @@ export async function signup(input: SignupInput): Promise<IUser> {
       ...newAccount(role, vehicleType),
       passwordHash: await hashPassword(password),
     });
+    if (role === 'rider') emitToAdmins('rider:pending', { riderId: String(user._id) });
     return user.toObject();
   } catch (err) {
     if (isDuplicateKey(err)) throw conflict('EMAIL_TAKEN', 'An account with this email already exists');
@@ -54,7 +55,7 @@ export async function login(email: string, password: string): Promise<IUser> {
   const user = await User.findOne({ email }).select('+passwordHash').lean();
   const matches = await bcrypt.compare(password, user?.passwordHash ?? dummyHash);
   if (!user?.passwordHash || !matches) {
-    throw new HttpError(401, 'BAD_CREDENTIALS', 'Wrong email or password');
+    throw new HttpError(401, 'BAD_CREDENTIALS', 'Wrong email or password. If you signed up with Google, use the Google button.');
   }
   if (isLockedOut(user)) throw suspendedError();
   return user;
@@ -95,6 +96,15 @@ export async function loginWithGoogle(profile: GoogleProfile, role: SelfSignupRo
   )
     .orFail()
     .lean();
+}
+
+/** The last step of signing in with Google, done by the website itself. */
+export async function userFromGoogleTicket(ticket: string, verifier: string): Promise<IUser> {
+  const userId = verifyGoogleTicket(ticket, verifier);
+  const user = userId && (await User.findById(userId).lean());
+  if (!user) throw new HttpError(400, 'GOOGLE_FAILED', 'Google sign-in did not finish. Please try again.');
+  if (isLockedOut(user)) throw suspendedError();
+  return user;
 }
 
 export async function startSession(user: IUser) {

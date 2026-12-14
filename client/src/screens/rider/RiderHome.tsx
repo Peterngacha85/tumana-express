@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { FormError } from '../../components/form';
 import { TripMap } from '../../components/TripMap';
+import { useSoundState } from '../../lib/alerts';
 import { api } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { currentFix } from '../../lib/location';
 import { statusLabel } from '../../lib/orders';
-import { allowSound } from '../../lib/ring';
 import { useRider } from './RiderLayout';
 
 export function RiderHome() {
@@ -15,11 +15,11 @@ export function RiderHome() {
   const online = user.rider?.isOnline ?? false;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const sound = useSoundState();
 
   const toggle = async () => {
     setBusy(true);
     setProblem('');
-    allowSound();
     try {
       // Asks for permission first: a rider without a position would be online but never get a job.
       if (!online) await currentFix();
@@ -64,6 +64,11 @@ export function RiderHome() {
             <span className="track" aria-hidden />
           </button>
           <FormError message={problem} />
+          {online && sound !== 'on' && (
+            <p className="notice">
+              <strong>You will not hear new jobs.</strong> {sound === 'off' ? 'Turn the sound on at the top.' : 'Tap anywhere to turn the sound on.'}
+            </p>
+          )}
           {online && <p className="hint">Keep this page open. Jobs and your location stop when you close it or lock your phone.</p>}
         </section>
       )}

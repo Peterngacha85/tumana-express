@@ -20,7 +20,9 @@ export const rooms = {
  * Tells everyone involved that an order changed. Carries status only: each role then loads its own
  * view of the order, so nothing private can leak through a shared broadcast.
  */
-export function emitOrderChanged(order: Pick<IOrder, '_id' | 'customer' | 'rider' | 'status' | 'payment_status'>) {
+export function emitOrderChanged(
+  order: Pick<IOrder, '_id' | 'customer' | 'rider' | 'status' | 'payment_status' | 'timeline' | 'cancellation'>,
+) {
   if (!io) return;
   let target = io.to(rooms.trip(order._id)).to(rooms.user(order.customer)).to(rooms.admin);
   if (order.rider) target = target.to(rooms.user(order.rider));
@@ -28,6 +30,9 @@ export function emitOrderChanged(order: Pick<IOrder, '_id' | 'customer' | 'rider
     orderId: String(order._id),
     status: order.status,
     payment_status: order.payment_status,
+    /** What just happened. Finer than the status: it also says when the rider arrives somewhere. */
+    event: order.timeline.at(-1)?.event,
+    cancelledBy: order.cancellation?.by,
   });
 }
 

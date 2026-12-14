@@ -1,3 +1,4 @@
+import { signInCookie } from '../src/lib/cookies';
 import { haversineKm, pathKm, remainingOnRoute, type LngLat } from '../src/lib/geo';
 import { phone } from '../src/lib/validation';
 import { calculatePrice, paymentMethodFor } from '../src/services/pricing';
@@ -77,4 +78,16 @@ it('recognises images by their bytes, not their name', () => {
   expect(detectImageType(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe('image/jpeg');
   expect(detectImageType(Buffer.from('RIFF0000WEBP'))).toBe('image/webp');
   expect(detectImageType(Buffer.from('<script>alert(1)</script>'))).toBeNull();
+});
+
+describe('sign-in cookie', () => {
+  it('is strict when website and API share a site, and still kept by browsers when they do not', () => {
+    expect(signInCookie('https://app.tumanaexpress.com', 'https://api.tumanaexpress.com', true)).toEqual({
+      httpOnly: true, path: '/auth', sameSite: 'lax', secure: true,
+    });
+    expect(signInCookie('http://localhost:5173', 'http://localhost:5000', false)).toMatchObject({ sameSite: 'lax', secure: false });
+    expect(signInCookie('https://tumana-express.vercel.app', 'https://tumana-express.onrender.com', true)).toEqual({
+      httpOnly: true, path: '/auth', sameSite: 'none', secure: true, partitioned: true,
+    });
+  });
 });

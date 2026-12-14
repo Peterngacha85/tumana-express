@@ -1,8 +1,8 @@
-import { googleUrl } from '../lib/api';
+import { startGoogle } from '../lib/google';
 
 export function GoogleButton({ role, children }: { role: 'customer' | 'rider'; children: string }) {
   return (
-    <a className="button secondary" href={googleUrl(role)}>
+    <button type="button" className="button secondary" onClick={() => void startGoogle(role)}>
       <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
         <path
           fill="#4285F4"
@@ -22,6 +22,6 @@ export function GoogleButton({ role, children }: { role: 'customer' | 'rider'; c
         />
       </svg>
       {children}
-    </a>
+    </button>
   );
 }

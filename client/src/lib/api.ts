@@ -119,5 +119,3 @@ export const api = {
   post: <T>(path: string, body?: object) => call<T>('POST', path, body),
   patch: <T>(path: string, body: object) => call<T>('PATCH', path, body),
 };
-
-export const googleUrl = (role: 'customer' | 'rider') => `${API_URL}/auth/google?role=${role}`;

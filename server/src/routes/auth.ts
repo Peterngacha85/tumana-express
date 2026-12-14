@@ -1,24 +1,23 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { Router, type CookieOptions, type ErrorRequestHandler, type RequestHandler, type Response } from 'express';
+import { Router, type ErrorRequestHandler, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 import { VEHICLE_TYPES } from '../constants';
 import { env, isProduction } from '../config/env';
+import { signInCookie } from '../lib/cookies';
 import { HttpError } from '../lib/errors';
 import { logger } from '../lib/logger';
-import { durationMs } from '../lib/tokens';
+import { durationMs, signGoogleTicket } from '../lib/tokens';
 import { name, parse, password, phone } from '../lib/validation';
 import { authLimiter } from '../middleware/rateLimit';
 import type { IUser } from '../models';
-import { endSession, login, loginWithGoogle, refreshSession, signup, startSession } from '../services/auth';
+import { endSession, login, loginWithGoogle, refreshSession, signup, startSession, userFromGoogleTicket } from '../services/auth';
 import { googleConsentUrl, googleProfile } from '../services/google';
 import { userView } from '../services/views';
 
 const REFRESH_COOKIE = 'tumana_refresh';
 const STATE_COOKIE = 'tumana_oauth';
 
-// `lax` works because the app and the API share the site tumanaexpress.com. Serving the API from
-// *.onrender.com instead would make browsers drop this cookie.
-const cookie: CookieOptions = { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/auth' };
+const cookie = signInCookie(env.FRONTEND_URL, env.PUBLIC_API_URL, isProduction);
 
 const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email'));
 const signupSchema = z
@@ -32,7 +31,9 @@ const signupSchema = z
   })
   .refine((v) => v.role !== 'rider' || v.vehicleType, { path: ['vehicleType'], message: 'Choose a vehicle type' });
 const loginSchema = z.object({ email, password: z.string().min(1, 'Enter your password') });
-const stateSchema = z.object({ state: z.string(), role: z.enum(['customer', 'rider']) });
+const challenge = z.string().regex(/^[\w-]{43}$/);
+const stateSchema = z.object({ state: z.string(), role: z.enum(['customer', 'rider']), challenge });
+const finishSchema = z.object({ ticket: z.string().max(2000), verifier: z.string().min(32).max(200) });
 
 async function signIn(res: Response, user: IUser): Promise<string> {
   const { accessToken, refreshToken } = await startSession(user);
@@ -80,16 +81,20 @@ export function authRoutes(): Router {
     res.status(204).end();
   });
 
-  /** `?role=rider` makes a new account a rider account. Existing accounts keep their role. */
+  /**
+   * `?role=rider` makes a new account a rider account. Existing accounts keep their role.
+   * `challenge` is the SHA-256 of a secret that stays in the browser until /google-finish.
+   */
   router.get('/google', limit, (req, res) => {
     const role = req.query.role === 'rider' ? 'rider' : 'customer';
     const state = randomBytes(24).toString('hex');
     const url = googleConsentUrl(state);
-    res.cookie(STATE_COOKIE, JSON.stringify({ state, role }), { ...cookie, maxAge: 10 * 60_000 });
+    const started = { state, role, challenge: parse(challenge, req.query.challenge) };
+    res.cookie(STATE_COOKIE, JSON.stringify(started), { ...cookie, maxAge: 10 * 60_000 });
     res.redirect(url);
   });
 
-  /** Ends on the frontend, which then calls /auth/refresh. No token ever appears in a URL. */
+  /** Ends on the website with a ticket, which it swaps for a session. After the #, so it is in no server log. */
   router.get('/google/callback', async (req, res, next) => {
     const saved = readState(req.cookies[STATE_COOKIE]);
     res.clearCookie(STATE_COOKIE, cookie);
@@ -98,13 +103,20 @@ export function authRoutes(): Router {
       if (!saved || typeof state !== 'string' || typeof code !== 'string' || !sameText(state, saved.state)) {
         throw new HttpError(400, 'GOOGLE_FAILED', 'Google sign-in was cancelled or expired');
       }
-      await signIn(res, await loginWithGoogle(await googleProfile(code), saved.role));
-      res.redirect(`${env.FRONTEND_URL}/auth/callback`);
+      const user = await loginWithGoogle(await googleProfile(code), saved.role);
+      res.redirect(`${env.FRONTEND_URL}/auth/callback#ticket=${signGoogleTicket(String(user._id), saved.challenge)}`);
     } catch (err) {
       backToLogin(err, req, res, next);
     }
   });
   router.use('/google', backToLogin);
+
+  /** Called by the website, so the cookie is set where the website can use it. */
+  router.post('/google-finish', async (req, res) => {
+    const { ticket, verifier } = parse(finishSchema, req.body);
+    const user = await userFromGoogleTicket(ticket, verifier);
+    res.json({ accessToken: await signIn(res, user), user: userView(user) });
+  });
 
   return router;
 }

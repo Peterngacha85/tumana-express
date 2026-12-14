@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, isSessionOver, refresh, setAccessToken, setOnSessionEnded, type SignedIn, type User } from '../lib/api';
+import { finishGoogle } from '../lib/google';
+import { clearNews } from '../lib/news';
 
 interface Auth {
   /** `offline`: the server did not answer, so we do not know yet whether someone is signed in. */
@@ -19,12 +21,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => {
     setAccessToken(null);
+    clearNews();
     setUser(null);
   }, []);
 
   const restore = useCallback(async () => {
     try {
-      setUser(await refresh());
+      setUser(await (finishGoogle() ?? refresh()));
       setState('ready');
     } catch (err) {
       setState(isSessionOver(err) ? 'ready' : 'offline');

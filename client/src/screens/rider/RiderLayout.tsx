@@ -2,10 +2,13 @@ import { House, UserRound, Wallet } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useNavigate, useOutletContext } from 'react-router';
 import { useAuth } from '../../auth/AuthContext';
+import { Counted } from '../../components/Counted';
 import { FormError } from '../../components/form';
 import { Shell } from '../../components/Shell';
 import { api, ApiError } from '../../lib/api';
+import type { TripUpdate } from '../../lib/events';
 import { useLocationSharing, useWakeLock, type Fix } from '../../lib/location';
+import { announce } from '../../lib/news';
 import type { RiderHomeData } from '../../lib/rider';
 import { useLoad } from '../../lib/useLoad';
 import { useSocket } from '../../lib/useSocket';
@@ -13,8 +16,8 @@ import '../../styles/trips.css';
 import '../../styles/rider.css';
 import { JobOffer } from './JobOffer';
 
-const menu = [
-  { to: '/rider', label: 'Home', icon: <House size={20} aria-hidden />, exact: true },
+const menu = (jobs: number) => [
+  { to: '/rider', label: <Counted name="Home" count={jobs} what="job running" />, icon: <House size={20} aria-hidden />, exact: true },
   { to: '/rider/earnings', label: 'Earnings', icon: <Wallet size={20} aria-hidden /> },
   { to: '/rider/profile', label: 'Profile', icon: <UserRound size={20} aria-hidden /> },
 ];
@@ -46,7 +49,11 @@ export function RiderLayout() {
 
   const socket = useSocket(true, {
     onConnect: () => void reload(),
-    onEvent: () => void reload(), // everything a rider is sent is about their offer or their job
+    onEvent: (event, payload) => {
+      void reload(); // everything a rider is sent is about their offer or their job
+      const { orderId, status } = payload as TripUpdate;
+      if (event === 'trip:update' && status === 'cancelled') announce('Your job was cancelled', `/rider/jobs/${orderId}`);
+    },
   });
 
   const { fix, problem } = useLocationSharing(online, home?.activeJob ? EVERY_MS.onJob : EVERY_MS.idle, (position) => {
@@ -73,7 +80,7 @@ export function RiderLayout() {
   };
 
   return (
-    <Shell home="/rider" menu={menu}>
+    <Shell home="/rider" menu={menu(home?.activeJob ? 1 : 0)}>
       <FormError message={problem} />
       {home?.offer ? (
         <JobOffer
